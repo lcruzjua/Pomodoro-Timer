@@ -101,8 +101,9 @@
               <div class="col">
                 <label>Auto‑start next session</label>
                 <select id="autoStart">
-                  <option value="on" selected>On</option>
-                  <option value="off">Off</option>
+                  <option value="ask">Ask</option>
+                  <option value="on">On</option>
+                  <option value="off" selected>Off</option>
                 </select>
               </div>
               <div class="col">
@@ -264,16 +265,20 @@
       const prog = 1 - remain/lastDurationMs;
       els.bar.style.width = `${Math.min(100, Math.max(0, prog*100))}%`;
 
-      if (remain<=0){
-        clearInterval(timer); timer = null; cycle++; updateChips();
-        chime();
-        notify('Time\'s up', mode==='focus' ? 'Focus block complete — take a break.' : 'Break over — back to focus.');
-        if (els.autoStart.value==='on'){
-          nextMode(); start();
-        } else {
-          nextMode(); // set next mode but wait
-          els.startPause.textContent = 'Start';
-        }
+         if (remain <= 0) {
+      clearInterval(timer);
+      timer = null;
+      endAt = null;                 // <-- important: clear remaining timestamp
+      cycle++;
+      updateChips();
+    
+      chime();
+      notify("Time's up", mode === 'focus' ? 'Focus block complete — take a break.' : 'Break over — back to focus.');
+    
+      nextMode();                   // prepare the next session (preview only)
+      els.startPause.textContent = 'Start';  // wait for user click
+      return;                       // stop ticking now
+      }
       }
     }
 
@@ -291,15 +296,19 @@
       els.startPause.textContent = 'Start';
     }
 
-    function reset(){
+       function reset(){
       pause();
-      setMode('focus');
-      // do not reset counters intentionally
+      endAt = null;     // <-- clean slate
+      focusCompleted = 0;
+      cycle = 0;
+      updateChips();
+      setMode('focus'); // preview focus duration
     }
+
 
     function skip(){
       pause();
-      // finish current instantly
+      endAt = null;     // <-- clear timestamp so next Start begins fresh
       chime();
       nextMode();
       els.startPause.textContent = 'Start';
